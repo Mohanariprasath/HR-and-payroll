@@ -5,6 +5,9 @@ import com.tactive.erp.hr.entity.PayrollRun;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * API response representation of a completed monthly payroll run.
+ */
 public record PayrollRunResponse(
         Long id,
         int payYear,
@@ -15,6 +18,9 @@ public record PayrollRunResponse(
         String runBy,
         LocalDateTime runAt
 ) {
+    /**
+     * Converts a {@link PayrollRun} entity into a {@link PayrollRunResponse} DTO.
+     */
     public static PayrollRunResponse from(PayrollRun run) {
         return new PayrollRunResponse(
                 run.getId(),

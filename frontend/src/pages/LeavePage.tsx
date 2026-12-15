@@ -74,12 +74,21 @@ interface LeaveRequestResponse {
   createdAt: string;
 }
 
+/**
+ * Leave & Holidays management page.
+ * Organizes workflows into three tabs:
+ * - `requests`: Submit, approve/reject, and cancel employee leave requests.
+ * - `balances`: Allocate and inspect per-employee annual leave balances.
+ * - `config`: Configure leave types and company holiday calendar dates.
+ */
 export const LeavePage: React.FC = () => {
+  // Tab navigation and async feedback state
   const [activeTab, setActiveTab] = useState('requests');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Domain datasets loaded from the leave & HR APIs
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [leaveTypes, setLeaveTypes] = useState<LeaveTypeResponse[]>([]);
   const [holidays, setHolidays] = useState<HolidayResponse[]>([]);
@@ -109,6 +118,7 @@ export const LeavePage: React.FC = () => {
   const [reqEndDate, setReqEndDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reqReason, setReqReason] = useState('');
 
+  /** Loads leave types, holidays, balances, requests, and employee options in parallel. */
   const loadData = async () => {
     setLoading(true);
     setError(null);
@@ -149,10 +159,12 @@ export const LeavePage: React.FC = () => {
     }
   };
 
+  // Fetch initial leave data on mount
   useEffect(() => {
     void loadData();
   }, []);
 
+  /** Creates a new leave type (e.g. ANNUAL, SICK) and updates local state. */
   const handleCreateLeaveType = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -175,6 +187,7 @@ export const LeavePage: React.FC = () => {
     }
   };
 
+  /** Adds a public/company holiday to the holiday calendar. */
   const handleCreateHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -192,6 +205,7 @@ export const LeavePage: React.FC = () => {
     }
   };
 
+  /** Allocates leave days to an employee for a given leave type and year. */
   const handleAllocateBalance = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -213,6 +227,7 @@ export const LeavePage: React.FC = () => {
     }
   };
 
+  /** Submits a new leave request for an employee. */
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -233,6 +248,7 @@ export const LeavePage: React.FC = () => {
     }
   };
 
+  /** Approves or rejects a pending leave request and refreshes leave balances. */
   const handleDecide = async (id: number, decision: 'APPROVED' | 'REJECTED') => {
     setError(null);
     setSuccess(null);
@@ -250,6 +266,7 @@ export const LeavePage: React.FC = () => {
     }
   };
 
+  /** Cancels a pending or approved leave request and refreshes leave balances. */
   const handleCancel = async (id: number) => {
     setError(null);
     setSuccess(null);

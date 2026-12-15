@@ -9,6 +9,10 @@ import RecruitmentPage from './pages/RecruitmentPage';
 import AdminDocsPage from './pages/AdminDocsPage';
 import RelievePage from './pages/RelievePage';
 
+/**
+ * Route guard that ensures only authenticated users can access wrapped routes.
+ * Unauthenticated visitors are redirected to `/login`.
+ */
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuth();
   if (!isAuthenticated) {
@@ -17,6 +21,14 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <>{children}</>;
 };
 
+/**
+ * Role-based landing page redirector.
+ * Sends each signed-in user to the most relevant starting module for their role:
+ * - PAYROLL_OFFICER -> `/hr/payroll`
+ * - EMPLOYEE        -> `/hr/attendance`
+ * - FINANCE_OFFICER -> `/hr/relieve`
+ * - ADMIN / HR_ADMIN / MANAGER (default) -> `/hr/departments`
+ */
 const RoleHomeRedirect: React.FC = () => {
   const { user } = useAuth();
   const role = (user?.role ?? '').toUpperCase();
@@ -32,6 +44,10 @@ const RoleHomeRedirect: React.FC = () => {
   return <Navigate to="/hr/departments" replace />;
 };
 
+/**
+ * Root application component configuring authentication context and client-side routing.
+ * Public `/login` sits outside `ProtectedRoute`; all `/hr/*` feature routes render inside `Layout`.
+ */
 export function App() {
   return (
     <AuthProvider>
@@ -46,8 +62,10 @@ export function App() {
               </ProtectedRoute>
             }
           >
+            {/* Default & fallback routes resolve to each role's starting page */}
             <Route index element={<RoleHomeRedirect />} />
             <Route path="hr" element={<RoleHomeRedirect />} />
+            {/* HR & Payroll module routes; HrPayrollPage switches views via its `section` prop */}
             <Route path="hr/recruitment" element={<RecruitmentPage />} />
             <Route path="hr/departments" element={<HrPayrollPage section="org" />} />
             <Route path="hr/salary" element={<HrPayrollPage section="salary" />} />
@@ -57,6 +75,7 @@ export function App() {
             <Route path="hr/payroll" element={<HrPayrollPage section="payroll" />} />
             <Route path="hr/relieve" element={<RelievePage />} />
           </Route>
+          {/* Catch-all redirects unknown paths to the user's role home */}
           <Route path="*" element={<RoleHomeRedirect />} />
         </Routes>
       </BrowserRouter>

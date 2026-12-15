@@ -1,5 +1,8 @@
 package com.tactive.erp.hr.entity;
 
+/**
+ * Supported daily attendance statuses used to track presence and compute unpaid payroll deductions.
+ */
 public enum AttendanceStatus {
     PRESENT,
     ABSENT,

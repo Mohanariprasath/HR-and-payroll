@@ -5,6 +5,9 @@ import com.tactive.erp.hr.entity.AttendanceStatus;
 
 import java.time.LocalDate;
 
+/**
+ * API response representation of a single daily attendance log entry.
+ */
 public record AttendanceLogResponse(
         Long id,
         Long employeeId,
@@ -13,6 +16,9 @@ public record AttendanceLogResponse(
         AttendanceStatus status,
         String remarks
 ) {
+    /**
+     * Converts an {@link AttendanceLog} entity into an {@link AttendanceLogResponse} DTO.
+     */
     public static AttendanceLogResponse from(AttendanceLog log) {
         return new AttendanceLogResponse(
                 log.getId(),

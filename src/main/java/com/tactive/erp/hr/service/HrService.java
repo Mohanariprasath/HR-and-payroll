@@ -42,10 +42,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Core business service for HR operations: departments, employees, salary structures,
+ * attendance logging, and monthly payroll execution.
+ */
 @Service
 public class HrService {
 
+    /** Half-day unpaid leave/absence counts as 0.50 of a full day. */
     private static final BigDecimal HALF_DAY_WEIGHT = new BigDecimal("0.50");
+
+    /** Full-day unpaid leave or absence counts as 1.00 day. */
     private static final BigDecimal FULL_DAY_WEIGHT = BigDecimal.ONE;
 
     private final DepartmentRepository departmentRepository;
@@ -55,6 +62,16 @@ public class HrService {
     private final PayrollRunRepository payrollRunRepository;
     private final PayslipRepository payslipRepository;
 
+    /**
+     * Constructs the HR service with all required JPA repositories.
+     *
+     * @param departmentRepository      department persistence
+     * @param employeeRepository        employee persistence
+     * @param salaryStructureRepository salary structure persistence
+     * @param attendanceLogRepository   attendance log persistence
+     * @param payrollRunRepository      payroll run persistence
+     * @param payslipRepository         payslip persistence
+     */
     public HrService(
             DepartmentRepository departmentRepository,
             EmployeeRepository employeeRepository,
@@ -71,17 +88,36 @@ public class HrService {
         this.payslipRepository = payslipRepository;
     }
 
+    /**
+     * Creates a new department after verifying its code is unique.
+     *
+     * @param request department code and name
+     * @return the persisted department DTO
+     * @throws ConflictException if the department code already exists
+     */
     @Transactional
     public DepartmentResponse createDepartment(CreateDepartmentRequest request) {
-        if (departmentRepository.existsByCode(request.code().trim())) {
+        String cleanCode = request.code().trim();
+        String cleanName = request.name().trim();
+
+        // Enforce unique department codes before inserting.
+        if (departmentRepository.existsByCode(cleanCode)) {
             throw new ConflictException("Department code already exists: " + request.code());
         }
+
         Department dept = new Department();
-        dept.setCode(request.code().trim());
-        dept.setName(request.name().trim());
-        return DepartmentResponse.from(departmentRepository.save(dept));
+        dept.setCode(cleanCode);
+        dept.setName(cleanName);
+
+        Department saved = departmentRepository.save(dept);
+        return DepartmentResponse.from(saved);
     }
 
+    /**
+     * Returns all departments mapped to response DTOs.
+     *
+     * @return list of all departments
+     */
     @Transactional(readOnly = true)
     public List<DepartmentResponse> listDepartments() {
         return departmentRepository.findAll().stream()
@@ -89,35 +125,68 @@ public class HrService {
                 .toList();
     }
 
+    /**
+     * Creates a new employee record after validating uniqueness of employee code and email
+     * and confirming that the target department exists.
+     *
+     * @param request employee creation payload
+     * @return the newly created employee DTO
+     * @throws ConflictException         if employeeCode or email is already taken
+     * @throws ResourceNotFoundException if the referenced department does not exist
+     */
     @Transactional
     public EmployeeResponse createEmployee(CreateEmployeeRequest request) {
-        if (employeeRepository.existsByEmployeeCode(request.employeeCode().trim())) {
+        String cleanCode = request.employeeCode().trim();
+        String cleanEmail = request.email().trim();
+
+        // Guard against duplicate employee codes or email addresses.
+        if (employeeRepository.existsByEmployeeCode(cleanCode)) {
             throw new ConflictException("Employee code already exists: " + request.employeeCode());
         }
-        if (employeeRepository.existsByEmail(request.email().trim())) {
+        if (employeeRepository.existsByEmail(cleanEmail)) {
             throw new ConflictException("Employee email already exists: " + request.email());
         }
+
+        // Look up the department so the foreign-key association is valid.
         Department department = departmentRepository.findById(request.departmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found: " + request.departmentId()));
 
         Employee employee = new Employee();
-        employee.setEmployeeCode(request.employeeCode().trim());
+        employee.setEmployeeCode(cleanCode);
         employee.setFullName(request.fullName().trim());
-        employee.setEmail(request.email().trim());
+        employee.setEmail(cleanEmail);
         employee.setDepartment(department);
         employee.setDesignation(request.designation().trim());
         employee.setJoiningDate(request.joiningDate());
-        return EmployeeResponse.from(employeeRepository.save(employee));
+
+        Employee saved = employeeRepository.save(employee);
+        return EmployeeResponse.from(saved);
     }
 
+    /**
+     * Lists employees in a paginated response, optionally filtered by department ID.
+     *
+     * @param departmentId optional department filter; if null, returns all employees
+     * @param pageable     pagination and sorting parameters
+     * @return paginated employee DTOs
+     */
     @Transactional(readOnly = true)
     public PageResponse<EmployeeResponse> listEmployees(Long departmentId, Pageable pageable) {
+        // Choose filtered or unfiltered query based on whether departmentId was provided.
         Page<Employee> page = (departmentId != null)
                 ? employeeRepository.findByDepartmentId(departmentId, pageable)
                 : employeeRepository.findAll(pageable);
+
         return PageResponse.from(page.map(EmployeeResponse::from));
     }
 
+    /**
+     * Fetches a single employee by ID.
+     *
+     * @param id employee primary key
+     * @return employee DTO
+     * @throws ResourceNotFoundException if no employee exists with the given ID
+     */
     @Transactional(readOnly = true)
     public EmployeeResponse getEmployee(Long id) {
         Employee employee = employeeRepository.findById(id)
@@ -125,6 +194,14 @@ public class HrService {
         return EmployeeResponse.from(employee);
     }
 
+    /**
+     * Creates or updates an employee's salary structure.
+     *
+     * @param employeeId employee primary key
+     * @param request    salary components (basic, allowances, tax) and effective date
+     * @return the saved salary structure DTO
+     * @throws ResourceNotFoundException if the employee does not exist
+     */
     @Transactional
     public SalaryStructureResponse upsertSalaryStructure(Long employeeId, CreateSalaryStructureRequest request) {
         Employee employee = employeeRepository.findById(employeeId)
@@ -139,16 +216,33 @@ public class HrService {
         structure.setTaxDeduction(request.taxDeduction());
         structure.setEffectiveFrom(request.effectiveFrom());
 
-        return SalaryStructureResponse.from(salaryStructureRepository.save(structure));
+        SalaryStructure saved = salaryStructureRepository.save(structure);
+        return SalaryStructureResponse.from(saved);
     }
 
+    /**
+     * Retrieves the salary structure for a given employee.
+     *
+     * @param employeeId employee primary key
+     * @return salary structure DTO
+     * @throws ResourceNotFoundException if no salary structure is configured for the employee
+     */
     @Transactional(readOnly = true)
     public SalaryStructureResponse getSalaryStructure(Long employeeId) {
         SalaryStructure structure = salaryStructureRepository.findByEmployeeId(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Salary structure not found for employee: " + employeeId));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Salary structure not found for employee: " + employeeId
+                ));
         return SalaryStructureResponse.from(structure);
     }
 
+    /**
+     * Records or updates an employee's attendance for a specific work date.
+     *
+     * @param request employee ID, work date, attendance status, and optional remarks
+     * @return the persisted attendance log DTO
+     * @throws ResourceNotFoundException if the employee does not exist
+     */
     @Transactional
     public AttendanceLogResponse logAttendance(LogAttendanceRequest request) {
         Employee employee = employeeRepository.findById(request.employeeId())
@@ -163,39 +257,61 @@ public class HrService {
         log.setStatus(request.status());
         log.setRemarks(request.remarks());
 
-        return AttendanceLogResponse.from(attendanceLogRepository.save(log));
+        AttendanceLog saved = attendanceLogRepository.save(log);
+        return AttendanceLogResponse.from(saved);
     }
 
+    /**
+     * Queries attendance logs using optional employee ID and year/month filters.
+     *
+     * @param employeeId optional employee primary key
+     * @param year       optional year (must be paired with month to filter by date range)
+     * @param month      optional month 1-12 (must be paired with year)
+     * @return matching attendance log DTOs
+     */
     @Transactional(readOnly = true)
     public List<AttendanceLogResponse> listAttendance(Long employeeId, Integer year, Integer month) {
         List<AttendanceLog> logs;
+
+        // If both year and month are given, bound the query to the first and last day of that month.
         if (year != null && month != null) {
             YearMonth ym = YearMonth.of(year, month);
             LocalDate start = ym.atDay(1);
             LocalDate end = ym.atEndOfMonth();
+
             logs = (employeeId != null)
                     ? attendanceLogRepository.findByEmployeeIdAndWorkDateBetween(employeeId, start, end)
                     : attendanceLogRepository.findByWorkDateBetween(start, end);
         } else if (employeeId != null) {
+            // Otherwise filter by employee alone if provided.
             logs = attendanceLogRepository.findByEmployeeId(employeeId);
         } else {
+            // No filters provided: return all attendance logs.
             logs = attendanceLogRepository.findAll();
         }
+
         return logs.stream().map(AttendanceLogResponse::from).toList();
     }
 
     /**
      * Executes payroll for a given (year, month) in a single atomic transaction.
      * Period-locking prevents accidental double-payment for the same month.
+     *
+     * @param request pay year and pay month to process
+     * @return summary of the completed payroll run
+     * @throws ConflictException if payroll has already been run for the requested period
      */
     @Transactional
     public PayrollRunResponse runPayroll(RunPayrollRequest request) {
+        // Period-locking check: fail fast if a PayrollRun already exists for this (year, month)
+        // so employees cannot be paid twice for the same calendar month.
         if (payrollRunRepository.existsByPayYearAndPayMonth(request.payYear(), request.payMonth())) {
             throw new ConflictException(
                     "Payroll already completed for period " + request.payYear() + "-" + request.payMonth()
             );
         }
 
+        // Compute the exact calendar boundaries and total days for the target month.
         YearMonth period = YearMonth.of(request.payYear(), request.payMonth());
         LocalDate start = period.atDay(1);
         LocalDate end = period.atEndOfMonth();
@@ -205,6 +321,7 @@ public class HrService {
         List<Payslip> generatedPayslips = new ArrayList<>();
         BigDecimal totalNetPay = BigDecimal.ZERO;
 
+        // Persist the parent PayrollRun record first so each child Payslip can reference its ID.
         PayrollRun run = new PayrollRun();
         run.setPayYear(request.payYear());
         run.setPayMonth(request.payMonth());
@@ -221,12 +338,16 @@ public class HrService {
                 // Skip employees without a configured salary structure.
                 continue;
             }
+
             SalaryStructure salary = optSalary.get();
+            // Gross pay is the sum of base salary and fixed monthly allowances.
             BigDecimal grossPay = salary.getBasicSalary().add(salary.getAllowances());
 
+            // Fetch all attendance logs for this employee within the pay period.
             List<AttendanceLog> logs = attendanceLogRepository
                     .findByEmployeeIdAndWorkDateBetween(employee.getId(), start, end);
 
+            // Tally unpaid days: ABSENT and UNPAID_LEAVE count as 1.00 day; HALF_DAY counts as 0.50 day.
             BigDecimal unpaidDays = BigDecimal.ZERO;
             for (AttendanceLog log : logs) {
                 if (log.getStatus() == AttendanceStatus.ABSENT || log.getStatus() == AttendanceStatus.UNPAID_LEAVE) {
@@ -236,11 +357,14 @@ public class HrService {
                 }
             }
 
-            // Pro-rata unpaid deduction: (grossPay / daysInMonth) * unpaidDays
+            // Pro-rata unpaid deduction calculation:
+            // 1. Divide grossPay by daysInMonth with 6-decimal intermediate precision to avoid rounding drift.
             BigDecimal dailyRate = grossPay.divide(BigDecimal.valueOf(daysInMonth), 6, RoundingMode.HALF_UP);
+            // 2. Multiply dailyRate by unpaidDays and round to 2 decimal places (cents).
             BigDecimal unpaidDeduction = dailyRate.multiply(unpaidDays).setScale(2, RoundingMode.HALF_UP);
             BigDecimal taxDeduction = salary.getTaxDeduction();
 
+            // 3. Subtract unpaid and tax deductions from gross pay to get net pay.
             BigDecimal netPay = grossPay.subtract(unpaidDeduction).subtract(taxDeduction);
             if (netPay.compareTo(BigDecimal.ZERO) < 0) {
                 // Floor net pay at zero so deductions never produce negative payouts.
@@ -249,6 +373,7 @@ public class HrService {
                 netPay = netPay.setScale(2, RoundingMode.HALF_UP);
             }
 
+            // Build the payslip snapshot for this employee and accumulate totals.
             Payslip payslip = new Payslip();
             payslip.setPayrollRun(run);
             payslip.setEmployee(employee);
@@ -263,12 +388,18 @@ public class HrService {
             totalNetPay = totalNetPay.add(netPay);
         }
 
+        // Batch-save all generated payslips, then update the parent run's summary totals.
         payslipRepository.saveAll(generatedPayslips);
         run.setTotalEmployees(generatedPayslips.size());
         run.setTotalNetPay(totalNetPay.setScale(2, RoundingMode.HALF_UP));
         return PayrollRunResponse.from(payrollRunRepository.save(run));
     }
 
+    /**
+     * Lists all payroll runs stored in the system.
+     *
+     * @return list of payroll run summary DTOs
+     */
     @Transactional(readOnly = true)
     public List<PayrollRunResponse> listPayrollRuns() {
         return payrollRunRepository.findAll().stream()
@@ -276,6 +407,13 @@ public class HrService {
                 .toList();
     }
 
+    /**
+     * Lists all payslips belonging to a specific payroll run.
+     *
+     * @param payrollRunId payroll run primary key
+     * @return list of payslip DTOs for that run
+     * @throws ResourceNotFoundException if the payroll run does not exist
+     */
     @Transactional(readOnly = true)
     public List<PayslipResponse> listPayslipsForRun(Long payrollRunId) {
         if (!payrollRunRepository.existsById(payrollRunId)) {

@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
+/**
+ * Validated request payload for onboarding a new employee.
+ */
 public record CreateEmployeeRequest(
         @NotBlank @Size(max = 50) String employeeCode,
         @NotBlank @Size(max = 150) String fullName,

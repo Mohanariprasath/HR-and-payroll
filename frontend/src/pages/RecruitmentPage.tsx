@@ -67,6 +67,7 @@ const STAGE_OPTIONS: { value: CandidateStage; label: string }[] = [
   { value: 'REJECTED', label: 'Rejected' },
 ];
 
+/** Maps recruitment request statuses and candidate pipeline stages to badge colors. */
 function stageBadgeVariant(stage?: string): BadgeVariant {
   switch ((stage || '').toUpperCase()) {
     case 'JOINED':
@@ -89,17 +90,25 @@ function stageBadgeVariant(stage?: string): BadgeVariant {
   }
 }
 
+/**
+ * Recruitment & Onboarding page (Pillar 3).
+ * Manages manpower requisitions (`requests` tab) and the candidate resume bank
+ * & stage progression (`candidates` tab), including one-click auto-onboarding on `JOINED`.
+ */
 export const RecruitmentPage: React.FC = () => {
   const { user } = useAuth();
   const role = (user?.role ?? '').toUpperCase();
+  // Only ADMIN and HR_ADMIN can create requisitions, add candidates, or advance stages
   const canManageRecruitment = role === 'ADMIN' || role === 'HR_ADMIN';
 
+  // Active tab, async loading/submitting indicators, and alert banners
   const [activeTab, setActiveTab] = useState<'requests' | 'candidates'>('requests');
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Loaded departments, requisitions, candidates, and optional requisition filter
   const [departments, setDepartments] = useState<DepartmentResponse[]>([]);
   const [requests, setRequests] = useState<RecruitmentRequestResponse[]>([]);
   const [candidates, setCandidates] = useState<CandidateResponse[]>([]);
@@ -124,6 +133,7 @@ export const RecruitmentPage: React.FC = () => {
   const [offerSalary, setOfferSalary] = useState('');
   const [interviewNotes, setInterviewNotes] = useState('');
 
+  // Lookup maps for resolving department names and requisition titles in table cells
   const deptMap = useMemo(() => {
     const map = new Map<number, string>();
     departments.forEach((d) => map.set(d.id, d.name));
@@ -136,6 +146,7 @@ export const RecruitmentPage: React.FC = () => {
     return map;
   }, [requests]);
 
+  /** Fetches departments, recruitment requests, and (optionally filtered) candidates. */
   const loadData = async (reqIdFilter?: string) => {
     setLoading(true);
     setError(null);
@@ -167,15 +178,18 @@ export const RecruitmentPage: React.FC = () => {
     }
   };
 
+  // Load recruitment data on initial mount
   useEffect(() => {
     void loadData();
   }, []);
 
+  /** Updates the requisition filter and reloads matching candidates. */
   const handleFilterChange = async (value: string) => {
     setFilterRequestId(value);
     await loadData(value || undefined);
   };
 
+  /** Submits a new manpower recruitment request for a department. */
   const handleCreateRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -204,6 +218,7 @@ export const RecruitmentPage: React.FC = () => {
     }
   };
 
+  /** Adds a new applicant to the Resume Bank against a selected requisition. */
   const handleCreateCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -233,6 +248,7 @@ export const RecruitmentPage: React.FC = () => {
     }
   };
 
+  /** Opens the stage-advancement panel with sensible next-stage defaults for the candidate. */
   const openAdvancePanel = (cand: CandidateResponse) => {
     setSelectedCandidate(cand);
     const defaultNext: CandidateStage =
@@ -250,6 +266,7 @@ export const RecruitmentPage: React.FC = () => {
     setInterviewNotes(cand.interviewNotes ?? '');
   };
 
+  /** Advances a candidate to the target stage (auto-hiring if moved to `JOINED`). */
   const handleAdvanceCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCandidate) return;

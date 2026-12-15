@@ -4,25 +4,33 @@ import { Building2, KeyRound, Sparkles } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { AlertBanner, Button, Input } from '../components/UiPrimitives';
 
+/**
+ * Sign-in page for the Tactive HR & Payroll portal.
+ * Redirects already-authenticated users straight to `/` (which resolves via `RoleHomeRedirect`).
+ */
 export const LoginPage: React.FC = () => {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
 
+  // Form field and submission feedback state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Skip login screen if the user already has an active session
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }
 
+  /** Pre-fills the demo admin credentials for quick testing. */
   const fillAdminDemo = () => {
     setEmail('admin@tactive.local');
     setPassword('Admin@123');
     setError(null);
   };
 
+  /** Submits credentials to `AuthContext.login` and navigates to `/` on success. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);

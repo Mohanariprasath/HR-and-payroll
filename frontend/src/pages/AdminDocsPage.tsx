@@ -52,6 +52,7 @@ interface SupportAccommodationResponse {
   createdAt?: string;
 }
 
+/** Maps document categories to badge color variants. */
 function docCategoryBadge(cat?: string): BadgeVariant {
   switch ((cat || '').toUpperCase()) {
     case 'COMPANY_POLICY':
@@ -65,6 +66,7 @@ function docCategoryBadge(cat?: string): BadgeVariant {
   }
 }
 
+/** Maps support/accommodation ticket statuses to badge color variants. */
 function supportStatusBadge(status?: string): BadgeVariant {
   switch ((status || '').toUpperCase()) {
     case 'OPEN':
@@ -78,17 +80,26 @@ function supportStatusBadge(status?: string): BadgeVariant {
   }
 }
 
+/**
+ * Admin, Documents & Camp Support page (Pillar 2).
+ * Provides two tabs:
+ * - `documents`: Register and browse company policies, employee documents, and transmittals.
+ * - `support`: Submit and close employee accommodation or support service tickets.
+ */
 export const AdminDocsPage: React.FC = () => {
   const { user } = useAuth();
   const role = (user?.role ?? '').toUpperCase();
+  // Only ADMIN and HR_ADMIN can register documents or close support tickets
   const canManageDocs = role === 'ADMIN' || role === 'HR_ADMIN';
 
+  // Active tab, async state, and banner messages
   const [activeTab, setActiveTab] = useState<'documents' | 'support'>('documents');
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Loaded employees, company documents, and support/accommodation tickets
   const [employees, setEmployees] = useState<EmployeeResponse[]>([]);
   const [documents, setDocuments] = useState<CompanyDocumentResponse[]>([]);
   const [supportRequests, setSupportRequests] = useState<SupportAccommodationResponse[]>([]);
@@ -106,12 +117,14 @@ export const AdminDocsPage: React.FC = () => {
   const [supType, setSupType] = useState<SupportRequestType>('ACCOMMODATION');
   const [supDetails, setSupDetails] = useState('');
 
+  // Fast employee lookup by ID for rendering names in document and ticket tables
   const employeeMap = useMemo(() => {
     const map = new Map<number, EmployeeResponse>();
     employees.forEach((e) => map.set(e.id, e));
     return map;
   }, [employees]);
 
+  /** Loads employees, company documents, and support requests in parallel. */
   const loadData = async () => {
     setLoading(true);
     setError(null);
@@ -135,10 +148,12 @@ export const AdminDocsPage: React.FC = () => {
     }
   };
 
+  // Fetch initial Admin & Docs data on mount
   useEffect(() => {
     void loadData();
   }, []);
 
+  /** Registers a new policy, employee document, or transmittal record. */
   const handleCreateDocument = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -171,6 +186,7 @@ export const AdminDocsPage: React.FC = () => {
     }
   };
 
+  /** Submits a new accommodation or support service request for an employee. */
   const handleCreateSupport = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -195,6 +211,7 @@ export const AdminDocsPage: React.FC = () => {
     }
   };
 
+  /** Marks an open support/accommodation ticket as closed. */
   const handleCloseSupport = async (id: number) => {
     setError(null);
     setSuccess(null);

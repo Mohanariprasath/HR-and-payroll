@@ -4,6 +4,9 @@ import com.tactive.erp.hr.entity.Department;
 
 import java.time.LocalDateTime;
 
+/**
+ * API response representation of a department.
+ */
 public record DepartmentResponse(
         Long id,
         String code,
@@ -11,6 +14,9 @@ public record DepartmentResponse(
         boolean active,
         LocalDateTime createdAt
 ) {
+    /**
+     * Converts a {@link Department} entity into a {@link DepartmentResponse} DTO.
+     */
     public static DepartmentResponse from(Department dept) {
         return new DepartmentResponse(
                 dept.getId(),

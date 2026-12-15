@@ -48,6 +48,7 @@ interface DepartmentNocResponse {
   clearedAt?: string | null;
 }
 
+/** Maps offboarding/relieve request statuses to badge color variants. */
 function relieveStatusBadge(status?: string): BadgeVariant {
   switch ((status || '').toUpperCase()) {
     case 'INITIATED':
@@ -63,18 +64,26 @@ function relieveStatusBadge(status?: string): BadgeVariant {
   }
 }
 
+/**
+ * Relieve, NOC Clearances & Full & Final (F&F) Settlement page (Pillar 5).
+ * Supports initiating employee offboarding, clearing HR/IT/Finance NOCs,
+ * and settling F&F to mark the employee as relieved and inactive.
+ */
 export const RelievePage: React.FC = () => {
   const { user } = useAuth();
   const role = (user?.role ?? '').toUpperCase();
+  // Role checks: Managers & Finance Officers can clear NOCs; only HR/Admins can settle F&F
   const canClearNoc =
     role === 'ADMIN' || role === 'HR_ADMIN' || role === 'MANAGER' || role === 'FINANCE_OFFICER';
   const canSettleFnf = role === 'ADMIN' || role === 'HR_ADMIN';
 
+  // Async loading/submission flags and alert banner state
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Offboarding data, selected request for NOC/F&F panel, and per-NOC remarks map
   const [employees, setEmployees] = useState<EmployeeResponse[]>([]);
   const [requests, setRequests] = useState<RelieveRequestResponse[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<RelieveRequestResponse | null>(null);
@@ -91,6 +100,7 @@ export const RelievePage: React.FC = () => {
   const [fnfAmount, setFnfAmount] = useState('');
   const [fnfRemarks, setFnfRemarks] = useState('');
 
+  // Lookup map and active-only employee list for the initiate-relieve dropdown
   const employeeMap = useMemo(() => {
     const map = new Map<number, EmployeeResponse>();
     employees.forEach((e) => map.set(e.id, e));
@@ -102,6 +112,7 @@ export const RelievePage: React.FC = () => {
     [employees]
   );
 
+  /** Loads employees and relieve requests, refreshing NOCs if a request is selected. */
   const loadData = async () => {
     setLoading(true);
     setError(null);
@@ -135,10 +146,12 @@ export const RelievePage: React.FC = () => {
     }
   };
 
+  // Fetch initial offboarding data on mount
   useEffect(() => {
     void loadData();
   }, []);
 
+  /** Selects a relieve request and loads its department NOC clearance tasks. */
   const handleSelectRequest = async (req: RelieveRequestResponse) => {
     setSelectedRequest(req);
     setError(null);
@@ -152,6 +165,7 @@ export const RelievePage: React.FC = () => {
     }
   };
 
+  /** Initiates a new relieve request and opens its auto-generated NOC checklist. */
   const handleInitiateRelieve = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -179,6 +193,7 @@ export const RelievePage: React.FC = () => {
     }
   };
 
+  /** Marks a specific department NOC as cleared with optional remarks. */
   const handleClearNoc = async (nocId: number) => {
     setError(null);
     setSuccess(null);
@@ -194,6 +209,7 @@ export const RelievePage: React.FC = () => {
     }
   };
 
+  /** Settles Full & Final pay for an NOC-cleared request and deactivates the employee. */
   const handleSettleFnf = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRequest) return;

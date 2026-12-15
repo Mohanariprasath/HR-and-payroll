@@ -15,6 +15,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Batch/scheduled service responsible for annual leave balance accrual.
+ * <p>
+ * Runs automatically on January 1st at 01:00 AM and can also be invoked manually
+ * via {@code POST /api/v1/leave/pipeline/accrue}.
+ */
 @Service
 public class LeavePipelineService {
 
@@ -38,23 +44,30 @@ public class LeavePipelineService {
     @Scheduled(cron = "0 0 1 1 1 *")
     @Transactional
     public void scheduledAnnualAccrual() {
+        // Accrue balances for the current calendar year when the cron fires
         accrueAnnualBalances(LocalDate.now().getYear());
     }
 
     /**
      * Initializes annual leave balances for all active employees and active leave types
      * for the given year, skipping any (employee, leaveType, year) that already exists.
+     *
+     * @param year target calendar year for which balances should be created
+     * @return summary counts of active employees processed, balances created, and existing balances skipped
      */
     @Transactional
     public LeaveAccrualResult accrueAnnualBalances(int year) {
+        // Step 1: Load all active employees and all active leave types
         List<Employee> activeEmployees = employeeRepository.findByActiveTrue();
         List<LeaveType> activeLeaveTypes = leaveTypeRepository.findByActiveTrue();
 
         int created = 0;
         int skipped = 0;
 
+        // Step 2: Iterate over every (employee, leaveType) pair for the target year
         for (Employee employee : activeEmployees) {
             for (LeaveType leaveType : activeLeaveTypes) {
+                // Step 3: Check idempotency — skip if a balance record already exists for this year
                 boolean exists = leaveBalanceRepository
                         .findByEmployeeIdAndLeaveTypeIdAndLeaveYear(employee.getId(), leaveType.getId(), year)
                         .isPresent();
@@ -63,6 +76,7 @@ public class LeavePipelineService {
                     continue;
                 }
 
+                // Step 4: Create a fresh balance initialized with the leave type's annual allowance and 0 used days
                 LeaveBalance balance = new LeaveBalance();
                 balance.setEmployee(employee);
                 balance.setLeaveType(leaveType);
@@ -74,6 +88,7 @@ public class LeavePipelineService {
             }
         }
 
+        // Step 5: Return an audit summary of the accrual run
         return new LeaveAccrualResult(year, activeEmployees.size(), created, skipped);
     }
 }

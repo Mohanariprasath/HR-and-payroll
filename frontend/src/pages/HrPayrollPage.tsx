@@ -91,8 +91,10 @@ interface PayslipResponse {
   unpaidDays: number;
 }
 
+/** Identifies which HR & Payroll subsection to display. */
 export type HrSection = 'org' | 'salary' | 'attendance' | 'payroll';
 
+/** Page header titles and subtitles mapped by `HrSection`. */
 const SECTION_META: Record<HrSection, { title: string; subtitle: string }> = {
   org: {
     title: 'Departments & Employees',
@@ -112,18 +114,30 @@ const SECTION_META: Record<HrSection, { title: string; subtitle: string }> = {
   },
 };
 
+/**
+ * Core HR & Payroll workspace covering four sections:
+ * - `org`: Department creation and employee directory.
+ * - `salary`: Per-employee salary structure configuration.
+ * - `attendance`: Daily attendance logging and history.
+ * - `payroll`: Monthly payroll runs, payslip inspection, and PDF downloads.
+ *
+ * When `section` prop is provided (via route), renders that specific view; otherwise shows tabs.
+ */
 export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) => {
   const { user } = useAuth();
   const role = (user?.role ?? '').toUpperCase();
+  // Role checks: HR/Admins manage org & attendance; Payroll Officers can also execute payroll runs
   const canManageHr = role === 'ADMIN' || role === 'HR_ADMIN';
   const canRunPayroll = role === 'ADMIN' || role === 'HR_ADMIN' || role === 'PAYROLL_OFFICER';
 
+  // Active tab (used when no `section` prop is forced) and UI feedback state
   const [activeTab, setActiveTab] = useState<HrSection>(section ?? 'org');
   const currentSection = section ?? activeTab;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Loaded domain datasets from HR & Payroll endpoints
   const [departments, setDepartments] = useState<DepartmentResponse[]>([]);
   const [employees, setEmployees] = useState<EmployeeResponse[]>([]);
   const [attendanceLogs, setAttendanceLogs] = useState<AttendanceLogResponse[]>([]);
@@ -162,6 +176,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
   const [payYear, setPayYear] = useState(String(now.getFullYear()));
   const [payMonth, setPayMonth] = useState(String(now.getMonth() + 1));
 
+  /** Fetches departments, employees, attendance logs, and payroll runs in parallel. */
   const loadData = async () => {
     setLoading(true);
     setError(null);
@@ -176,6 +191,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
       setEmployees(empPage.items);
       setAttendanceLogs(att);
       setPayrollRuns(runs);
+      // Pre-select the first department and employee for form dropdowns if not yet chosen
       if (depts.length > 0 && !empDeptId) setEmpDeptId(String(depts[0].id));
       if (empPage.items.length > 0) {
         const firstId = String(empPage.items[0].id);
@@ -189,10 +205,12 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     }
   };
 
+  // Load initial HR & Payroll data on mount
   useEffect(() => {
     void loadData();
   }, []);
 
+  /** Loads the selected employee's existing salary structure into the form fields. */
   const handleLoadSalary = async (employeeId: string) => {
     setSalEmployeeId(employeeId);
     setCurrentSalary(null);
@@ -210,6 +228,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     }
   };
 
+  /** Creates a new department and appends it to the local list. */
   const handleCreateDepartment = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -229,6 +248,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     }
   };
 
+  /** Registers a new employee under the selected department. */
   const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -253,6 +273,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     }
   };
 
+  /** Creates or updates the salary structure for the selected employee. */
   const handleSaveSalaryStructure = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -274,6 +295,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     }
   };
 
+  /** Records a daily attendance entry for an employee. */
   const handleLogAttendance = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -293,6 +315,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     }
   };
 
+  /** Triggers a monthly payroll run and immediately loads its generated payslips. */
   const handleRunPayroll = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -310,6 +333,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     }
   };
 
+  /** Fetches all payslips belonging to a specific payroll run. */
   const handleViewPayslips = async (runId: number) => {
     setError(null);
     setSelectedRunId(runId);
@@ -407,6 +431,10 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
     },
   ];
 
+  /**
+   * Downloads a PDF payslip using the stored JWT bearer token,
+   * converts the response to a Blob URL, and triggers a browser file download.
+   */
   const handleDownloadPdf = async (payslipId: number, employeeCode: string) => {
     setError(null);
     try {

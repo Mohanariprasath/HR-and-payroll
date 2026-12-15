@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { Badge, Button } from './UiPrimitives';
 
+/** Metadata for a sidebar navigation link, including allowed user roles. */
 interface NavItem {
   to: string;
   label: string;
@@ -24,6 +25,10 @@ interface NavItem {
   roles: string[];
 }
 
+/**
+ * Master list of HR & Payroll sidebar routes.
+ * Each entry specifies which roles can see the link in the navigation drawer.
+ */
 const NAV_ITEMS: NavItem[] = [
   {
     to: '/hr/recruitment',
@@ -75,16 +80,23 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/**
+ * Main application shell with a responsive sidebar, top header bar, and `<Outlet />` for page content.
+ * Filters `NAV_ITEMS` against the logged-in user's role so each user only sees permitted modules.
+ */
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  // Controls visibility of the mobile slide-over sidebar drawer
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  /** Clears auth state and returns the user to the login screen. */
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  // Shared sidebar markup used by both the mobile drawer and fixed desktop sidebar
   const sidebarContent = (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
       <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
@@ -110,6 +122,7 @@ export const Layout: React.FC = () => {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {/* Filter sidebar links to only those matching the current user's role */}
         {NAV_ITEMS.filter((item) => item.roles.includes((user?.role ?? '').toUpperCase())).map(
           ({ to, label, icon: Icon }) => (
             <NavLink

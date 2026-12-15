@@ -4,6 +4,9 @@ import com.tactive.erp.hr.entity.Payslip;
 
 import java.math.BigDecimal;
 
+/**
+ * API response representation of an employee's calculated payslip.
+ */
 public record PayslipResponse(
         Long id,
         Long payrollRunId,
@@ -17,6 +20,9 @@ public record PayslipResponse(
         int workingDays,
         BigDecimal unpaidDays
 ) {
+    /**
+     * Converts a {@link Payslip} entity into a {@link PayslipResponse} DTO.
+     */
     public static PayslipResponse from(Payslip p) {
         return new PayslipResponse(
                 p.getId(),

@@ -5,6 +5,9 @@ import com.tactive.erp.hr.entity.Employee;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * API response representation of an employee profile.
+ */
 public record EmployeeResponse(
         Long id,
         String employeeCode,
@@ -17,6 +20,9 @@ public record EmployeeResponse(
         boolean active,
         LocalDateTime createdAt
 ) {
+    /**
+     * Converts an {@link Employee} entity into an {@link EmployeeResponse} DTO.
+     */
     public static EmployeeResponse from(Employee emp) {
         return new EmployeeResponse(
                 emp.getId(),

@@ -40,6 +40,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Core service for leave management: leave types, holiday calendar, balance allocation,
+ * leave request submission (with overlap detection and business-day calculation),
+ * approval/rejection with atomic balance deduction, and cancellation with balance restoration.
+ */
 @Service
 public class LeaveService {
 
@@ -66,13 +71,18 @@ public class LeaveService {
         this.employeeRepository = employeeRepository;
     }
 
+    /**
+     * Creates a new active leave type after normalizing and verifying uniqueness of its code.
+     */
     @Transactional
     public LeaveTypeResponse createLeaveType(CreateLeaveTypeRequest request) {
+        // Normalize code to trimmed uppercase so duplicates like "al" and "AL" are caught
         String normalizedCode = request.code().trim().toUpperCase();
         if (leaveTypeRepository.existsByCode(normalizedCode)) {
             throw new ConflictException("Leave type with code " + normalizedCode + " already exists");
         }
 
+        // Build and persist the new leave type as active by default
         LeaveType leaveType = new LeaveType();
         leaveType.setCode(normalizedCode);
         leaveType.setName(request.name().trim());
@@ -83,6 +93,9 @@ public class LeaveService {
         return LeaveTypeResponse.from(leaveTypeRepository.save(leaveType));
     }
 
+    /**
+     * Returns all configured leave types.
+     */
     @Transactional(readOnly = true)
     public List<LeaveTypeResponse> listLeaveTypes() {
         return leaveTypeRepository.findAll().stream()
@@ -90,12 +103,17 @@ public class LeaveService {
                 .toList();
     }
 
+    /**
+     * Registers a company holiday on a specific date, rejecting duplicate dates.
+     */
     @Transactional
     public HolidayResponse createHoliday(CreateHolidayRequest request) {
+        // Prevent multiple holiday entries on the same calendar date
         if (holidayCalendarRepository.existsByHolidayDate(request.holidayDate())) {
             throw new ConflictException("Holiday already exists on " + request.holidayDate());
         }
 
+        // Persist the holiday entry with a trimmed display name
         HolidayCalendar holiday = new HolidayCalendar();
         holiday.setHolidayDate(request.holidayDate());
         holiday.setName(request.name().trim());
@@ -103,6 +121,9 @@ public class LeaveService {
         return HolidayResponse.from(holidayCalendarRepository.save(holiday));
     }
 
+    /**
+     * Returns all holidays in the company holiday calendar.
+     */
     @Transactional(readOnly = true)
     public List<HolidayResponse> listHolidays() {
         return holidayCalendarRepository.findAll().stream()
@@ -110,13 +131,18 @@ public class LeaveService {
                 .toList();
     }
 
+    /**
+     * Allocates or tops up leave days for an employee, leave type, and calendar year.
+     */
     @Transactional
     public LeaveBalanceResponse allocateBalance(AllocateLeaveBalanceRequest request) {
+        // Step 1: Verify both the employee and leave type exist
         Employee employee = employeeRepository.findById(request.employeeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + request.employeeId()));
         LeaveType leaveType = leaveTypeRepository.findById(request.leaveTypeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Leave type not found: " + request.leaveTypeId()));
 
+        // Step 2: Load existing balance for (employee, leaveType, year) or initialize a zeroed record
         LeaveBalance balance = leaveBalanceRepository
                 .findByEmployeeIdAndLeaveTypeIdAndLeaveYear(employee.getId(), leaveType.getId(), request.leaveYear())
                 .orElseGet(() -> {
@@ -134,9 +160,13 @@ public class LeaveService {
         return LeaveBalanceResponse.from(leaveBalanceRepository.save(balance));
     }
 
+    /**
+     * Lists leave balances filtered by any combination of employeeId and year.
+     */
     @Transactional(readOnly = true)
     public List<LeaveBalanceResponse> listBalances(Long employeeId, Integer year) {
         List<LeaveBalance> balances;
+        // Dispatch to the most specific repository query matching the provided filters
         if (employeeId != null && year != null) {
             balances = leaveBalanceRepository.findByEmployeeIdAndLeaveYear(employeeId, year);
         } else if (employeeId != null) {
@@ -149,12 +179,18 @@ public class LeaveService {
         return balances.stream().map(LeaveBalanceResponse::from).toList();
     }
 
+    /**
+     * Submits a new leave request in PENDING status after validating dates, overlaps,
+     * working-day count (excluding weekends and holidays), and available balance.
+     */
     @Transactional
     public LeaveRequestResponse submitLeaveRequest(SubmitLeaveRequest request) {
+        // Step 1: Ensure date range is chronological (endDate >= startDate)
         if (request.endDate().isBefore(request.startDate())) {
             throw new BusinessRuleException("End date must be on or after start date");
         }
 
+        // Step 2: Load employee and leave type, and ensure the leave type is active
         Employee employee = employeeRepository.findById(request.employeeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + request.employeeId()));
         LeaveType leaveType = leaveTypeRepository.findById(request.leaveTypeId())
@@ -164,6 +200,7 @@ public class LeaveService {
             throw new BusinessRuleException("Leave type " + leaveType.getCode() + " is inactive");
         }
 
+        // Step 3: Overlap detection — block if any PENDING or APPROVED request intersects [startDate, endDate]
         boolean overlaps = leaveRequestRepository.existsOverlappingRequest(
                 employee.getId(),
                 List.of(LeaveStatus.PENDING, LeaveStatus.APPROVED),
@@ -174,11 +211,13 @@ public class LeaveService {
             throw new ConflictException("Employee already has a pending or approved leave overlapping these dates");
         }
 
+        // Step 4: Count business days (excluding Saturdays, Sundays, and company holidays)
         BigDecimal businessDays = calculateBusinessDays(request.startDate(), request.endDate());
         if (businessDays.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessRuleException("Leave request must cover at least one working day");
         }
 
+        // Step 5: Verify the employee has sufficient remaining balance for the request's start year
         int leaveYear = request.startDate().getYear();
         LeaveBalance balance = leaveBalanceRepository
                 .findByEmployeeIdAndLeaveTypeIdAndLeaveYear(employee.getId(), leaveType.getId(), leaveYear)
@@ -194,6 +233,7 @@ public class LeaveService {
             );
         }
 
+        // Step 6: Persist the leave request in PENDING status (balance is deducted only upon approval)
         LeaveRequest leaveRequest = new LeaveRequest();
         leaveRequest.setEmployee(employee);
         leaveRequest.setLeaveType(leaveType);
@@ -206,9 +246,13 @@ public class LeaveService {
         return LeaveRequestResponse.from(leaveRequestRepository.save(leaveRequest));
     }
 
+    /**
+     * Lists leave requests with pagination, optionally filtered by employeeId and/or status.
+     */
     @Transactional(readOnly = true)
     public PageResponse<LeaveRequestResponse> listLeaveRequests(Long employeeId, LeaveStatus status, Pageable pageable) {
         Page<LeaveRequest> page;
+        // Select the repository query matching the provided filter combination
         if (employeeId != null && status != null) {
             page = leaveRequestRepository.findByEmployeeIdAndStatus(employeeId, status, pageable);
         } else if (employeeId != null) {
@@ -221,8 +265,14 @@ public class LeaveService {
         return PageResponse.from(page.map(LeaveRequestResponse::from));
     }
 
+    /**
+     * Approves or rejects a PENDING leave request.
+     * On approval, atomically deducts the requested days from the employee's balance
+     * and records an audit {@link ApprovalStep}.
+     */
     @Transactional
     public LeaveRequestResponse decideLeaveRequest(Long id, DecideLeaveRequest request, String approverEmail) {
+        // Step 1: Load the leave request and ensure it is still PENDING
         LeaveRequest leaveRequest = leaveRequestRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Leave request not found: " + id));
 
@@ -231,6 +281,7 @@ public class LeaveService {
         }
 
         if (request.decision() == ApprovalDecision.APPROVED) {
+            // Step 2a: Fetch the balance for the leave's start year
             int leaveYear = leaveRequest.getStartDate().getYear();
             LeaveBalance balance = leaveBalanceRepository
                     .findByEmployeeIdAndLeaveTypeIdAndLeaveYear(
@@ -245,13 +296,16 @@ public class LeaveService {
                 throw new BusinessRuleException("Insufficient remaining leave balance to approve this request");
             }
 
+            // Step 2b: Atomically increment usedDays and mark the request APPROVED
             balance.setUsedDays(balance.getUsedDays().add(leaveRequest.getDaysRequested()));
             leaveBalanceRepository.save(balance);
             leaveRequest.setStatus(LeaveStatus.APPROVED);
         } else {
+            // Step 2c: Rejection leaves balance untouched and transitions status to REJECTED
             leaveRequest.setStatus(LeaveStatus.REJECTED);
         }
 
+        // Step 3: Record the decision audit trail in ApprovalStep
         ApprovalStep step = new ApprovalStep();
         step.setLeaveRequest(leaveRequest);
         step.setApproverEmail(approverEmail);
@@ -260,11 +314,17 @@ public class LeaveService {
         step.setDecidedAt(LocalDateTime.now());
         approvalStepRepository.save(step);
 
+        // Step 4: Save updated request status and return response
         return LeaveRequestResponse.from(leaveRequestRepository.save(leaveRequest));
     }
 
+    /**
+     * Cancels a PENDING or APPROVED leave request.
+     * If the request was already APPROVED, atomically restores the deducted days back to the balance.
+     */
     @Transactional
     public LeaveRequestResponse cancelLeaveRequest(Long id) {
+        // Step 1: Load the request and verify it is in a cancellable state (PENDING or APPROVED)
         LeaveRequest leaveRequest = leaveRequestRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Leave request not found: " + id));
 
@@ -272,6 +332,7 @@ public class LeaveService {
             throw new ConflictException("Only PENDING or APPROVED leave requests can be cancelled");
         }
 
+        // Step 2: If already APPROVED, credit back usedDays to the employee's balance (clamped at 0)
         if (leaveRequest.getStatus() == LeaveStatus.APPROVED) {
             int leaveYear = leaveRequest.getStartDate().getYear();
             LeaveBalance balance = leaveBalanceRepository
@@ -287,21 +348,29 @@ public class LeaveService {
             leaveBalanceRepository.save(balance);
         }
 
+        // Step 3: Mark the request CANCELLED and persist
         leaveRequest.setStatus(LeaveStatus.CANCELLED);
         return LeaveRequestResponse.from(leaveRequestRepository.save(leaveRequest));
     }
 
+    /**
+     * Counts inclusive working days between {@code startDate} and {@code endDate},
+     * skipping Saturdays, Sundays, and any dates present in {@link HolidayCalendar}.
+     */
     private BigDecimal calculateBusinessDays(LocalDate startDate, LocalDate endDate) {
+        // Step 1: Fetch all company holidays within [startDate, endDate] into a fast-lookup Set
         Set<LocalDate> holidays = holidayCalendarRepository.findByHolidayDateBetween(startDate, endDate)
                 .stream()
                 .map(HolidayCalendar::getHolidayDate)
                 .collect(Collectors.toSet());
 
+        // Step 2: Walk day-by-day from startDate through endDate (inclusive)
         long workingDays = 0;
         LocalDate current = startDate;
         while (!current.isAfter(endDate)) {
             DayOfWeek day = current.getDayOfWeek();
             boolean isWeekend = (day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY);
+            // Count the day only if it is neither a weekend nor a configured holiday
             if (!isWeekend && !holidays.contains(current)) {
                 workingDays++;
             }
