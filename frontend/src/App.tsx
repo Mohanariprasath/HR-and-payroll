@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
 import LoginPage from './pages/LoginPage';
+import HrDashboardPage from './pages/HrDashboardPage';
 import HrPayrollPage from './pages/HrPayrollPage';
 import LeavePage from './pages/LeavePage';
 import RecruitmentPage from './pages/RecruitmentPage';
@@ -24,24 +25,20 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 /**
  * Role-based landing page redirector.
  * Sends each signed-in user to the most relevant starting module for their role:
- * - PAYROLL_OFFICER -> `/hr/payroll`
+ * - ADMIN / HR_ADMIN / PAYROLL_OFFICER / MANAGER -> `/hr/dashboard`
  * - EMPLOYEE        -> `/hr/attendance`
  * - FINANCE_OFFICER -> `/hr/relieve`
- * - ADMIN / HR_ADMIN / MANAGER (default) -> `/hr/departments`
  */
 const RoleHomeRedirect: React.FC = () => {
   const { user } = useAuth();
   const role = (user?.role ?? '').toUpperCase();
-  if (role === 'PAYROLL_OFFICER') {
-    return <Navigate to="/hr/payroll" replace />;
-  }
   if (role === 'EMPLOYEE') {
     return <Navigate to="/hr/attendance" replace />;
   }
   if (role === 'FINANCE_OFFICER') {
     return <Navigate to="/hr/relieve" replace />;
   }
-  return <Navigate to="/hr/departments" replace />;
+  return <Navigate to="/hr/dashboard" replace />;
 };
 
 /**
@@ -66,6 +63,7 @@ export function App() {
             <Route index element={<RoleHomeRedirect />} />
             <Route path="hr" element={<RoleHomeRedirect />} />
             {/* HR & Payroll module routes; HrPayrollPage switches views via its `section` prop */}
+            <Route path="hr/dashboard" element={<HrDashboardPage />} />
             <Route path="hr/recruitment" element={<RecruitmentPage />} />
             <Route path="hr/departments" element={<HrPayrollPage section="org" />} />
             <Route path="hr/salary" element={<HrPayrollPage section="salary" />} />

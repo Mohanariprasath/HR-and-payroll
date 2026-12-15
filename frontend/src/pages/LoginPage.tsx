@@ -46,13 +46,16 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-700/60 bg-white p-8 shadow-2xl">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#062a52] via-[#0b4a8b] to-[#0f3d73] px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-white/15 border-t-4 border-t-[#f97316] bg-white p-8 shadow-2xl">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0b4a8b] text-white shadow-md ring-2 ring-[#f97316]/40">
             <Building2 className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Tactive HR &amp; Payroll</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <span className="text-[#0b4a8b]">Tactive</span>{' '}
+            <span className="text-[#f97316]">HR &amp; Payroll</span>
+          </h1>
           <p className="mt-1 text-sm text-slate-500">Single sign-in portal for all departments</p>
         </div>
 
@@ -79,13 +82,17 @@ export const LoginPage: React.FC = () => {
           />
 
           <div className="flex flex-col gap-2.5 pt-2">
-            <Button type="submit" loading={loading} className="w-full">
+            <Button
+              type="submit"
+              loading={loading}
+              className="w-full !bg-[#f97316] hover:!bg-[#ea580c] focus:!ring-[#f97316]"
+            >
               <KeyRound className="h-4 w-4" />
               <span>Sign In</span>
             </Button>
 
             <Button type="button" variant="secondary" onClick={fillAdminDemo} className="w-full">
-              <Sparkles className="h-4 w-4 text-indigo-600" />
+              <Sparkles className="h-4 w-4 text-[#f97316]" />
               <span>Fill Admin Demo</span>
             </Button>
           </div>
