@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: tactive-erp
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/tactive_erp?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:tactive}
+    password: ${DB_PASSWORD:tactive123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # Flyway owns schema DDL; Hibernate strictly validates entities match database tables.
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        type:
+          preferred_enum_jdbc_type: VARCHAR
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  jwt:
+    # Must be at least 32 bytes (256 bits) for HMAC-SHA256 signing. Override in production via JWT_SECRET.
+    secret: ${JWT_SECRET:tactive-erp-local-dev-jwt-secret-key-please-change-in-production-2026}
+    expiration-ms: 86400000

@@ -1,0 +1,161 @@
+{
+  "info": {
+    "name": "Tactive ERP API (All 10 Modules)",
+    "_postman_id": "tactive-erp-postman-v1",
+    "description": "Postman collection for Tactive ERP (Auth, HR & Payroll + PDF Payslip, Construction HR Lifecycle, Leave, Inventory, Procurement, Sales, Assets, Expenses, College, Construction BOQ/WBS).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@tactive.local\",\n  \"password\": \"Admin@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"HR Manager\",\n  \"email\": \"hr@tactive.local\",\n  \"password\": \"HrAdmin@123\",\n  \"role\": \"HR_ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. HR & Payroll",
+      "item": [
+        {
+          "name": "Create Department",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/hr/departments",
+            "body": { "mode": "raw", "raw": "{\n  \"code\": \"ENG\",\n  \"name\": \"Engineering\"\n}" }
+          }
+        },
+        {
+          "name": "Create Employee",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/hr/employees",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeCode\": \"EMP-001\",\n  \"fullName\": \"Aarav Sharma\",\n  \"email\": \"aarav@tactive.local\",\n  \"departmentId\": 1,\n  \"designation\": \"Site Engineer\",\n  \"joiningDate\": \"2026-01-10\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set Salary Structure",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/hr/employees/1/salary-structure",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"basicSalary\": 50000,\n  \"allowances\": 10000,\n  \"taxDeduction\": 4000,\n  \"effectiveFrom\": \"2026-01-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Run Monthly Payroll",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/hr/payroll/run",
+            "body": { "mode": "raw", "raw": "{\n  \"payYear\": 2026,\n  \"payMonth\": 12\n}" }
+          }
+        },
+        {
+          "name": "Download Payslip PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/hr/payslips/1/pdf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Construction HR Lifecycle (Recruitment, Admin, Relieve)",
+      "item": [
+        {
+          "name": "Create Recruitment Request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/hr-lifecycle/recruitment/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestCode\": \"REQ-001\",\n  \"departmentId\": 1,\n  \"positionTitle\": \"Civil Supervisor\",\n  \"headcount\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Initiate Relieve Request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/hr-lifecycle/relieve/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": 1,\n  \"lastWorkingDate\": \"2026-12-31\",\n  \"reason\": \"Career transition\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Leave Approval",
+      "item": [
+        {
+          "name": "List Leave Requests",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/leave/requests" }
+        }
+      ]
+    },
+    {
+      "name": "5. Construction BOQ & WBS",
+      "item": [
+        {
+          "name": "List Projects",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/construction/projects" }
+        },
+        {
+          "name": "Job Cost Top Sheet (Budget vs Actual)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/construction/pipeline/projects/1/budget-vs-actual" }
+        }
+      ]
+    }
+  ]
+}

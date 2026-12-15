@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: tactive-erp-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: tactive_erp
+      MYSQL_USER: tactive
+      MYSQL_PASSWORD: tactive123
+      MYSQL_ROOT_PASSWORD: root123
+    volumes:
+      - tactive_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  tactive_mysql_data:
