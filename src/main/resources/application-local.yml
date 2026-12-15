@@ -1,8 +1,8 @@
-# Zero-external-DB local profile: runs Tactive ERP with embedded H2 in MySQL compatibility mode,
+# Zero-external-DB local profile: runs WorkPulse ERP with embedded H2 in MySQL compatibility mode,
 # executing the exact same Flyway SQL migrations and Hibernate schema validation.
 spring:
   datasource:
-    url: jdbc:h2:mem:tactive_erp;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    url: jdbc:h2:mem:workpulse_erp;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
     driver-class-name: org.h2.Driver
     username: sa
     password: ""

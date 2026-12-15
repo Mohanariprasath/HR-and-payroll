@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { AlertBanner, Button, Input } from '../components/UiPrimitives';
 
 /**
- * Sign-in page for the Tactive HR & Payroll portal.
+ * Sign-in page for the WorkPulse HR & Payroll portal.
  * Redirects already-authenticated users straight to `/` (which resolves via `RoleHomeRedirect`).
  */
 export const LoginPage: React.FC = () => {
@@ -25,7 +25,7 @@ export const LoginPage: React.FC = () => {
 
   /** Pre-fills the demo admin credentials for quick testing. */
   const fillAdminDemo = () => {
-    setEmail('admin@tactive.local');
+    setEmail('admin@workpulse.local');
     setPassword('Admin@123');
     setError(null);
   };
@@ -53,7 +53,7 @@ export const LoginPage: React.FC = () => {
             <Building2 className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            <span className="text-[#0b4a8b]">Tactive</span>{' '}
+            <span className="text-[#0b4a8b]">WorkPulse</span>{' '}
             <span className="text-[#f97316]">HR &amp; Payroll</span>
           </h1>
           <p className="mt-1 text-sm text-slate-500">Single sign-in portal for all departments</p>
@@ -65,7 +65,7 @@ export const LoginPage: React.FC = () => {
           <Input
             label="Email Address"
             type="email"
-            placeholder="admin@tactive.local"
+            placeholder="admin@workpulse.local"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -99,7 +99,7 @@ export const LoginPage: React.FC = () => {
         </form>
 
         <div className="mt-6 rounded-lg bg-slate-50 px-4 py-3 text-center text-xs text-slate-500">
-          Demo Admin: <span className="font-mono text-slate-700">admin@tactive.local</span> /{' '}
+          Demo Admin: <span className="font-mono text-slate-700">admin@workpulse.local</span> /{' '}
           <span className="font-mono text-slate-700">Admin@123</span>
         </div>
       </div>

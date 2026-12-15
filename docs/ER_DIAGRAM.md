@@ -1,4 +1,4 @@
-# Tactive ERP — Entity Relationship Diagram (V1–V11)
+# WorkPulse ERP — Entity Relationship Diagram (V1–V11)
 
 ```mermaid
 erDiagram

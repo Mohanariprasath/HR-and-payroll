@@ -438,7 +438,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
   const handleDownloadPdf = async (payslipId: number, employeeCode: string) => {
     setError(null);
     try {
-      const token = localStorage.getItem('tactive_token');
+      const token = localStorage.getItem('workpulse_token');
       const res = await fetch(`/api/v1/hr/payslips/${payslipId}/pdf`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -559,7 +559,7 @@ export const HrPayrollPage: React.FC<{ section?: HrSection }> = ({ section }) =>
                 type="email"
                 value={empEmail}
                 onChange={(e) => setEmpEmail(e.target.value)}
-                placeholder="jane@tactive.io"
+                placeholder="jane@workpulse.io"
                 required
               />
               <Select

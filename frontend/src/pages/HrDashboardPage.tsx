@@ -391,7 +391,7 @@ const SvgBarTrendChart: React.FC<{
 };
 
 /**
- * Tactive HR & Payroll Management Dashboard.
+ * WorkPulse HR & Payroll Management Dashboard.
  *
  * Fetches live operational datasets in parallel via `Promise.allSettled` so any
  * role-restricted endpoint degrades gracefully without crashing the dashboard.
@@ -761,7 +761,7 @@ export const HrDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top centered Tactive Dashboard heading */}
+      {/* Top centered WorkPulse Dashboard heading */}
       <div className="relative flex flex-col items-center justify-center pt-1 text-center">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           <span className="text-[#f97316]">HR &amp; Payroll Management</span>{' '}

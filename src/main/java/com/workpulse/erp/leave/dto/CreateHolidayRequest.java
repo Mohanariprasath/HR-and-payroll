@@ -1,0 +1,13 @@
+package com.workpulse.erp.leave.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDate;
+
+public record CreateHolidayRequest(
+        @NotNull LocalDate holidayDate,
+        @NotBlank @Size(max = 150) String name
+) {
+}

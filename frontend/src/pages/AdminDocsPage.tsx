@@ -410,7 +410,7 @@ export const AdminDocsPage: React.FC = () => {
                 />
                 <Input
                   label="Reference URL (Optional)"
-                  placeholder="https://docs.tactive.local/..."
+                  placeholder="https://docs.workpulse.local/..."
                   value={referenceUrl}
                   onChange={(e) => setReferenceUrl(e.target.value)}
                 />

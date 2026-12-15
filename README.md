@@ -1,4 +1,4 @@
-# Tactive ERP Backend
+# WorkPulse ERP Backend
 
 A clean, modular, human-friendly **Enterprise Resource Planning (ERP)** backend built with **Java 17**, **Spring Boot 3**, **Flyway**, and **MySQL 8**.
 
@@ -19,12 +19,12 @@ The codebase intentionally avoids Lombok and unnecessary abstraction layers in f
 
 ## Modules Included
 
-1. **Phase 0 — Foundation (`com.tactive.erp.common` & `com.tactive.erp.auth`)**
+1. **Phase 0 — Foundation (`com.workpulse.erp.common` & `com.workpulse.erp.auth`)**
    - Flyway baseline user schema (`V1__init_auth_and_users.sql`)
    - Stateless JWT authentication (`/register`, `/login`, `/me`) & startup `DefaultAdminSeeder`
    - 17 ERP-wide RBAC roles (`ADMIN`, `INVENTORY_MANAGER`, `WAREHOUSE_STAFF`, `BUYER`, `SALES_MANAGER`, `FINANCE_OFFICER`, etc.)
    - Unified `GlobalExceptionHandler` (`ApiErrorResponse` JSON for 400, 401, 403, 404, 409, and 500)
-2. **Module 1 — Inventory & Warehouse (`com.tactive.erp.inventory`)**
+2. **Module 1 — Inventory & Warehouse (`com.workpulse.erp.inventory`)**
    - **Schema:** 6 relational tables (`warehouses`, `products`, `inventory_stocks`, `stock_movements`, `stock_reservations`, `reorder_rules`)
    - **Transactions & Concurrency:** `@Transactional` stock operations, `@Version` optimistic locking on `InventoryStock`, ordered warehouse locking for deadlock-free transfers, and an immutable stock movement ledger
    - **Reservations:** Hold, fulfill, and release stock reservations safely against available stock (`quantityOnHand - reservedQuantity`)
@@ -41,9 +41,9 @@ docker compose up -d
 ```
 
 This starts MySQL 8.0 on `localhost:3306` with:
-- **Database:** `tactive_erp`
-- **Username:** `tactive`
-- **Password:** `tactive123` (root password: `root123`)
+- **Database:** `workpulse_erp`
+- **Username:** `workpulse`
+- **Password:** `workpulse123` (root password: `root123`)
 
 *(You can override connection settings via `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET` environment variables.)*
 
@@ -81,7 +81,7 @@ Tests run against an in-memory H2 database configured in MySQL mode with Flyway 
 
 | Field | Value |
 |---|---|
-| **Email** | `admin@tactive.local` |
+| **Email** | `admin@workpulse.local` |
 | **Password** | `Admin@123` |
 | **Role** | `ADMIN` |
 
@@ -95,7 +95,7 @@ Tests run against an in-memory H2 database configured in MySQL mode with Flyway 
 curl -s -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "admin@tactive.local",
+    "email": "admin@workpulse.local",
     "password": "Admin@123"
   }'
 ```
@@ -116,7 +116,7 @@ curl -s -X POST http://localhost:8080/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "fullName": "Rohan Verma",
-    "email": "rohan.verma@tactive.local",
+    "email": "rohan.verma@workpulse.local",
     "password": "Staff@123",
     "role": "WAREHOUSE_STAFF"
   }'

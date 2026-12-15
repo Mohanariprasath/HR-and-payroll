@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:tactive_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    url: jdbc:h2:mem:workpulse_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
@@ -22,5 +22,5 @@ spring:
 
 app:
   jwt:
-    secret: tactive-erp-test-jwt-signing-secret-key-at-least-32-bytes-long-2026
+    secret: workpulse-erp-test-jwt-signing-secret-key-at-least-32-bytes-long-2026
     expiration-ms: 86400000

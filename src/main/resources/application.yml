@@ -1,11 +1,11 @@
 spring:
   application:
-    name: tactive-erp
+    name: workpulse-erp
 
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/tactive_erp?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true}
-    username: ${DB_USERNAME:tactive}
-    password: ${DB_PASSWORD:tactive123}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/workpulse_erp?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:workpulse}
+    password: ${DB_PASSWORD:workpulse123}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -29,5 +29,5 @@ server:
 app:
   jwt:
     # Must be at least 32 bytes (256 bits) for HMAC-SHA256 signing. Override in production via JWT_SECRET.
-    secret: ${JWT_SECRET:tactive-erp-local-dev-jwt-secret-key-please-change-in-production-2026}
+    secret: ${JWT_SECRET:workpulse-erp-local-dev-jwt-secret-key-please-change-in-production-2026}
     expiration-ms: 86400000
