@@ -4,6 +4,22 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-[#f4f6fa] text-slate-900 antialiased selection:bg-orange-100 selection:text-orange-900;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.25s ease-out both;
 }
